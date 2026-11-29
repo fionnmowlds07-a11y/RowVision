@@ -241,6 +241,18 @@ def test_measuring_again_takes_the_rowers_side_from_the_job(
     assert json.loads((tmp_path / "summary.json").read_text())["rower"]["side"] == "bow"
 
 
+def test_measuring_again_takes_the_pose_model_from_the_job_when_the_result_lacks_it(
+    tmp_path: Path, copies: list[Path]
+) -> None:
+    finished(tmp_path, copies)
+    summary = json.loads((tmp_path / "summary.json").read_text())
+    summary.pop("pose_model", None)
+    (tmp_path / "summary.json").write_text(json.dumps(summary))
+    (tmp_path / "job.json").write_text(json.dumps({"seat": 2, "side": "bow", "model": "accurate"}))
+    assert desktop.measure_again(tmp_path, lambda event: None) == desktop.FINISHED
+    assert json.loads((tmp_path / "summary.json").read_text())["pose_model"] == "accurate"
+
+
 def test_measuring_again_works_without_a_job_file(tmp_path: Path, copies: list[Path]) -> None:
     finished(tmp_path, copies)
     (tmp_path / "job.json").unlink(missing_ok=True)

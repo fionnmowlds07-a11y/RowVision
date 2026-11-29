@@ -217,13 +217,22 @@ def save(folder: Path, done: Done, send: Send) -> None:
 
 
 def _with_job_sides(folder: Path, summary: dict[str, Any]) -> dict[str, Any]:
-    """Fill in each rower's side from the job, for clips analysed before the side was kept."""
+    """Fill in each rower's side and the pose model from the job, for clips analysed before the
+    result kept them."""
     try:
         job = json.loads((folder / "job.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return summary
+    if not isinstance(job, dict):
+        return summary
+    if "pose_model" not in summary and isinstance(job.get("model"), str):
+        # Without it, measuring again skips the unsure-leg check the larger model needs (issue 249).
+        summary = {**summary, "pose_model": job["model"]}
+    try:
         rig = parse_rig(job.get("rig"), str(job.get("boat_class")))
         filled: dict[str, Any] = with_sides(summary, int(job["seat"]), str(job["side"]), rig)
         return filled
-    except (OSError, ValueError, KeyError, TypeError):
+    except (ValueError, KeyError, TypeError):
         return summary
 
 
