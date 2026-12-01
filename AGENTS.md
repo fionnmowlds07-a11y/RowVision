@@ -20,8 +20,9 @@ The repo is public under GPL-3.0-or-later. Everything pushed can be seen and cac
 - **No AI attribution anywhere on the repo:** no `Co-Authored-By` lines for agents, no "Generated with ..." footers in commits or pull request bodies. Commits go under your own git identity.
 - Work from GitHub issues. Reference the issue in the pull request.
 - **Post findings on the issue as you go**: numbers, causes, dead ends, rejected approaches and what is still open. If no issue fits, open one. Findings that live only in chat are lost.
-- Open a pull request when the work is ready. The owner merges into `main` unless they have told you otherwise.
-- Releases, deploys (Cloudflare Pages, R2 uploads, `latest.json`) and anything that costs money are done by the owner only.
+- Open a pull request when the work is ready, and merge it yourself once its checks pass.
+- **Anything that costs money needs a yes first.** Before merging, running or setting up anything that costs money (paid services, paid runners, extra storage, Actions use beyond the free minutes), stop and ask the person you work for. Tell them plainly that it will cost money and roughly how much, and go ahead only once they approve.
+- Releases and deploys (Cloudflare Pages, R2 uploads, `latest.json`) are done by the owner only.
 
 ## Saving GitHub Actions minutes
 
