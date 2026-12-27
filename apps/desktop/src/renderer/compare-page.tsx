@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Compare } from "@/app/compare";
 import type { ClipDetail } from "../shared/bridge";
 import { longDate, setupLine } from "./format";
+import { SideBySide, type SideRower } from "./side-by-side";
 
 const filmed = (clip: ClipDetail) => clip.setup.filmed_at ?? clip.createdAt;
 
@@ -30,6 +31,7 @@ export function ComparePage({ first, second }: { first: string; second: string }
   }
   const [before, after] = filmed(a) <= filmed(b) ? [a, b] : [b, a];
   const side = (clip: ClipDetail) => ({ label: longDate(filmed(clip)), rower: clip.summary!.rower! });
+  const playing = (clip: ClipDetail): SideRower => ({ clip, rower: clip.summary!.rower!, name: longDate(filmed(clip)), detail: setupLine(clip.setup) });
   return (
     <>
       <div>
@@ -39,6 +41,7 @@ export function ComparePage({ first, second }: { first: string; second: string }
           <a href={`#/clip/${after.id}`}>{longDate(filmed(after))}</a> ({setupLine(after.setup) || "no setup"})
         </p>
       </div>
+      <SideBySide pair={[playing(before), playing(after)]} />
       <Compare before={side(before)} after={side(after)} />
     </>
   );

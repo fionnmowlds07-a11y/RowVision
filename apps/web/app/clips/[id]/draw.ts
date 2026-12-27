@@ -30,12 +30,12 @@ function legsUnsureAt(scene: Scene, frame: number): boolean {
   return legsUnsure(viewOf(scene, frame), scene.angles.knee?.[frame]);
 }
 
-/** `size` keeps lines and labels the same on screen at any zoom. */
-export function drawPose(target: CanvasRenderingContext2D, scene: Scene, frame: number, size: number) {
+/** `size` keeps lines and labels the same on screen at any zoom. `colour` draws every limb in one colour, to tell two rowers apart. */
+export function drawPose(target: CanvasRenderingContext2D, scene: Scene, frame: number, size: number, colour?: string) {
   target.lineWidth = 1.5 * size;
   target.lineCap = "round";
   for (const { start, end, side, sure } of limbSegments(scene.poses[frame], legsUnsureAt(scene, frame))) {
-    target.strokeStyle = COLOURS[side as keyof typeof COLOURS];
+    target.strokeStyle = colour ?? COLOURS[side as keyof typeof COLOURS];
     target.setLineDash(sure ? [] : [3 * size, 3 * size]);
     target.beginPath();
     target.moveTo(start[0], start[1]);

@@ -1,0 +1,28 @@
+.pictures { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.side { margin: 0; position: relative; display: flex; flex-direction: column; gap: 10px; }
+.side figcaption { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; font-size: 14px; }
+.side figcaption i { width: 14px; height: 14px; border-radius: 4px; }
+.side figcaption strong { font-size: 16px; }
+.side figcaption span { color: var(--ink-soft); }
+.picture { display: block; width: 100%; height: auto; border-radius: var(--radius-panel); background: var(--stage); }
+/* Kept in the page and not display: none, or the browser stops handing over its frames. */
+.source { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.lane { position: relative; height: 26px; margin: 0 8px; }
+.lane::before { content: ""; position: absolute; inset: 10px -8px; border-radius: 3px; background: var(--quiet); }
+.lane i { position: absolute; transform: translateX(-50%); }
+.catchMark { top: 7px; width: 12px; height: 12px; border-radius: 50%; background: var(--ink); }
+.finishMark { top: 7px; width: 12px; height: 12px; border: 2.5px solid var(--ink); border-radius: 2px; box-sizing: border-box; }
+.cursor { top: 0; width: 4px; height: 26px; border-radius: 2px; background: var(--highlight); }
+.scrub { width: 100%; margin: 0; min-height: 32px; accent-color: var(--highlight); }
+.place { margin: 0; display: flex; justify-content: space-between; color: var(--ink-soft); font-size: 14px; }
+.controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.controls button { min-height: 44px; }
+.speed, .toggle { display: flex; align-items: center; gap: 8px; min-height: 44px; font-size: 14px; font-weight: 500; }
+.speed select { min-height: 44px; border: 0; border-radius: var(--radius-field); padding: 0 12px; background: var(--quiet); color: var(--ink); font: inherit; }
+.toggle input { width: 20px; height: 20px; accent-color: var(--highlight); }
+.differences { list-style: none; margin: 0; padding: 0; }
+.differences li { display: grid; grid-template-columns: 1fr minmax(0, 220px) 1fr; gap: 16px; align-items: center; padding: 11px 0; border-top: 1px solid var(--quiet); }
+.differences strong { font: 800 24px/1 var(--font-display); }
+.differences strong:first-child { text-align: right; }
+.differences span { text-align: center; font-weight: 700; }
+.differences small { display: block; font-size: 14px; font-weight: 400; color: var(--ink-soft); }
