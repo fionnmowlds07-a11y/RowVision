@@ -4,6 +4,7 @@ from typing import Any
 import numpy as np
 import pytest
 
+from rowvision import skeleton as sk
 from rowvision.pipeline import Analysis, measure_rower
 from rowvision.remeasure import NoSkeleton, remeasure, saved_points, saved_views, with_sides
 from rowvision.report import analysis_json
@@ -222,3 +223,18 @@ def test_a_clip_from_the_larger_model_keeps_its_unsure_legs_hidden_when_measured
     knee = {m["name"]: m["value"] for m in larger["rower"]["card"]["metrics"]}.get("catch_knee_deg")
     assert knee is None
     assert {m["name"]: m["value"] for m in plain["card"]["metrics"]}["catch_knee_deg"] is not None
+
+
+def test_a_turn_the_seats_do_not_show_is_ignored_when_a_crew_is_measured_again() -> None:
+    summary, frames = saved_crew()
+    # The seats are set apart, and stay the same distance apart while the saved angle rises.
+    points, _ = saved_points(frames["poses"], summary["frames"])
+    trunk = float(np.nanmedian(np.linalg.norm(sk.shoulders(points) - sk.hips(points), axis=-1)))
+    for seat, saved in frames["crew"].items():
+        saved["poses"] = [
+            pose and [joint and [joint[0] + 3.2 * trunk * int(seat), *joint[1:]] for joint in pose]
+            for pose in saved["poses"]
+        ]
+    count = summary["frames"]
+    frames["views"] = [16.0] * (count - 40) + [32.0] * 40
+    assert remeasure(summary, frames)["views"] == [16.0] * count

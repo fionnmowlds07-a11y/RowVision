@@ -51,6 +51,8 @@ from rowvision.view import (
     camera_turn,
     estimate_view_deg,
     rigger_towards_camera,
+    seat_gaps,
+    without_false_turns,
 )
 
 COARSE_STEP = 5
@@ -821,6 +823,12 @@ def analyse(
         warnings.append("No side-on footage found, so side-view angles cannot be measured.")
         view = 0.0 if not np.isfinite(view) else UNCORRECTABLE_VIEW_DEG
     frame_views = correction_views(views, view)
+    if len(coarse_views):
+        gaps = seat_gaps(
+            {seat: track.points for seat, track in assignment.seats.items()},
+            round(VIEW_WINDOW_SECONDS * coarse_fps),
+        )
+        frame_views = without_false_turns(frame_views, gaps[nearest], MAX_FRAME_CORRECTION_DEG)
     coarse_turns = camera_turn(
         [track.points for track in level], assignment.facing, TURN_WINDOW_FRAMES // COARSE_STEP | 1
     )

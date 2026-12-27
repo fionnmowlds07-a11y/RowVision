@@ -3,7 +3,13 @@ import pytest
 
 from rowvision import skeleton as sk
 from rowvision.synthetic import generate
-from rowvision.view import camera_turn, estimate_view_deg, rigger_towards_camera
+from rowvision.view import (
+    camera_turn,
+    estimate_view_deg,
+    rigger_towards_camera,
+    seat_gaps,
+    without_false_turns,
+)
 
 
 @pytest.mark.parametrize("view", [0, 15, 30, 45, 60])
@@ -63,3 +69,66 @@ def test_only_sweep_rowers_have_a_rigger_side() -> None:
     assert rigger_towards_camera("stroke", -1) == -1
     assert rigger_towards_camera("scull", 1) == 0
     assert rigger_towards_camera(None, 1) == 0
+
+
+FRAMES = 200
+
+
+def crew(gap: np.ndarray, trunk: float = 50.0, seats: tuple[int, ...] = (1, 2, 3)) -> dict[int, np.ndarray]:
+    """Return seats sitting `gap` trunk lengths apart on each frame."""
+    points = {}
+    for seat in seats:
+        each = np.zeros((len(gap), 17, 2))
+        each[:, :, 0] = (seat * gap * trunk)[:, None]
+        each[:, [sk.LEFT_SHOULDER, sk.RIGHT_SHOULDER], 1] = -trunk
+        points[seat] = each
+    return points
+
+
+def views_with_a_rise(to: float = 32.0) -> np.ndarray:
+    views = np.full(FRAMES, 16.0)
+    views[140:] = to
+    return views
+
+
+def gap_at(views: np.ndarray) -> np.ndarray:
+    return 3.2 * np.cos(np.radians(views))
+
+
+def test_the_gap_between_seats_is_in_trunk_lengths_whatever_the_zoom() -> None:
+    for trunk in (20.0, 150.0):
+        assert seat_gaps(crew(np.full(50, 3.2), trunk), 15) == pytest.approx(np.full(50, 3.2))
+
+
+def test_only_neighbouring_seats_have_a_gap() -> None:
+    assert np.isnan(seat_gaps(crew(np.full(50, 3.2), seats=(1, 3)), 15)).all()
+    assert np.isnan(seat_gaps(crew(np.full(50, 3.2), seats=(1,)), 15)).all()
+    assert len(seat_gaps({}, 15)) == 0
+
+
+def test_a_turn_the_seats_do_not_show_is_ignored() -> None:
+    views = views_with_a_rise()
+    assert (without_false_turns(views, np.full(FRAMES, 3.1), 45.0) == 16.0).all()
+
+
+def test_a_turn_the_seats_also_show_is_kept() -> None:
+    views = views_with_a_rise()
+    assert (without_false_turns(views, gap_at(views), 45.0) == views).all()
+
+
+def test_small_rises_and_capped_angles_are_left_alone() -> None:
+    for views in (views_with_a_rise(22.0), views_with_a_rise(45.0)):
+        assert (without_false_turns(views, np.full(FRAMES, 3.1), 45.0) == views).all()
+
+
+def test_without_neighbours_or_any_open_angle_nothing_changes() -> None:
+    views = views_with_a_rise()
+    assert (without_false_turns(views, np.full(FRAMES, np.nan), 45.0) == views).all()
+    capped = np.full(FRAMES, 45.0)
+    assert (without_false_turns(capped, np.full(FRAMES, 3.1), 45.0) == capped).all()
+
+
+def test_checking_twice_changes_nothing_more() -> None:
+    gaps = np.full(FRAMES, 3.1)
+    once = without_false_turns(views_with_a_rise(), gaps, 45.0)
+    assert (without_false_turns(once, gaps, 45.0) == once).all()
