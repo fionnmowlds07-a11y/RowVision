@@ -381,6 +381,29 @@ test("two clips are compared side by side, the earlier one first", async () => {
   await expect(table.getByRole("row", { name: /Overall/ })).toBeVisible();
   await expect(table.getByRole("row", { name: /Body angle at the catch/ })).toContainText("28° forward");
   await expect(table).toContainText("measurement noise");
+
+  // Both videos sit at the first catch, then move to the next one together.
+  const player = page.getByRole("region", { name: "Side by side" });
+  const pictures = player.getByRole("img", { name: /^Video of / });
+  await expect(pictures).toHaveCount(2);
+  for (const at of [0, 1]) await expect(pictures.nth(at)).toHaveAttribute("data-frame", String(CATCHES[0]));
+  await expect(player).toContainText("Stroke 1 of");
+  await expect(player).toContainText("At the catch");
+  await expect(player.getByRole("list", { name: "What differs" })).toContainText("Too close to call");
+  await player.getByRole("button", { name: "Next catch" }).click();
+  for (const at of [0, 1]) await expect(pictures.nth(at)).toHaveAttribute("data-frame", String(CATCHES[1]));
+  await expect(player).toContainText("Stroke 2 of");
+  await player.getByRole("button", { name: "Previous catch" }).click();
+  await expect(player).toContainText("Stroke 1 of");
+  await player.getByRole("combobox", { name: "Speed" }).selectOption("0.5");
+  await player.getByRole("button", { name: "Play", exact: true }).click();
+  await expect(player).toContainText("On the drive");
+  await player.getByRole("button", { name: "Pause" }).click();
+  // Paused part way, the two are on the same frame, as these clips have the same strokes.
+  await expect.poll(async () => {
+    const [one, two] = await Promise.all([0, 1].map((at) => pictures.nth(at).getAttribute("data-frame")));
+    return one === two && Number(one) > CATCHES[0];
+  }).toBe(true);
   if (process.env.ROWVISION_SHOT) await page.screenshot({ path: process.env.ROWVISION_SHOT.replace(".png", "-compare.png"), fullPage: true });
   await page.evaluate(() => { window.location.hash = "#/"; });
 });
