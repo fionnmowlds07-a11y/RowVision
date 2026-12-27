@@ -23,6 +23,7 @@ from rowvision.boats import (
     preview_frame,
 )
 from rowvision.cox import beyond_neighbour, facing_backwards, seat_spacing
+from rowvision.framing import without_cut_off
 from rowvision.identity import misplaced
 from rowvision.metrics import (
     MEASURES,
@@ -736,10 +737,12 @@ def analyse(
     scouting: Scouting | None = None,
     joint_finder: JointFinder | None = None,
     leg_floor: float | None = None,
+    size: tuple[int, int] | None = None,
 ) -> Analysis:
     """Measure the requested rowers, or stop and ask if the athlete must choose a boat first.
 
     `joint_finder` finds the joints that are measured, or the backend does when it is left out.
+    `size` is the picture's width and height, for leaving out rowers it cuts off.
     """
     found = scouting if scouting is not None else scout(read, frames, fps, backend)
     log.info(
@@ -885,7 +888,7 @@ def analyse(
     ):
         points[dropped] = np.nan
         scores[dropped] = 0
-        fine[seat] = points, scores
+        fine[seat] = (points, scores) if size is None else without_cut_off(points, scores, size)
     _leave_out_cox(fine, assignment.seats, assignment.facing, nearest, flipped)
     wrong_person = _leave_out_misplaced(fine, assignment.seats, nearest, clear)
     one_side = {seat: as_one_side(points, flipped) for seat, (points, _) in fine.items()}

@@ -236,13 +236,22 @@ def _with_job_sides(folder: Path, summary: dict[str, Any]) -> dict[str, Any]:
         return summary
 
 
+def _frame_size(folder: Path) -> tuple[int, int] | None:
+    """Return the working copy's width and height, or None if they were not kept."""
+    try:
+        facts = json.loads((folder / "video.json").read_text(encoding="utf-8"))
+        return int(facts["width"]), int(facts["height"])
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+
+
 def measure_again(folder: Path, send: Send) -> int:
     """Measure a finished clip again from its saved joints, which takes seconds, not minutes."""
     try:
         summary = json.loads((folder / "summary.json").read_text(encoding="utf-8"))
         saved = folder / "frames.json"
         frames = json.loads(saved.read_text(encoding="utf-8")) if saved.exists() else {}
-        report = remeasure(_with_job_sides(folder, summary), frames)
+        report = remeasure(_with_job_sides(folder, summary), frames, _frame_size(folder))
     except NoSkeleton:
         send({"event": "failed", "message": NO_SKELETON_MESSAGE})
         return FAILED
