@@ -5,7 +5,8 @@ folder, so nothing here touches the database or storage. Progress goes to stdout
 object per line. Sending "cancel", or closing stdin, stops the analysis at the next frame.
 
 `--remeasure FOLDER` measures a finished clip again from its saved joints, and `--version` says
-which version of the measuring code this is.
+which version of the measuring code this is. `--check VIDEO START [LENGTH]` looks at a few frames of
+a video, to say whether it is filmed well enough before the long analysis.
 """
 
 import argparse
@@ -24,7 +25,7 @@ from typing import Any, TextIO
 from rowvision.remeasure import NoSkeleton, remeasure, with_sides
 from rowvision.version import code_version
 
-from rowvision_worker import media, models
+from rowvision_worker import check, media, models
 from rowvision_worker.engine import (
     ACCURATE,
     BOAT_SEATS,
@@ -45,6 +46,7 @@ MODELS_FAILED_MESSAGE = "We couldn't get the measuring models. Check your intern
 NO_SKELETON_MESSAGE = (
     "This clip can't be measured again, as its video was removed. Its scores are unchanged."
 )
+CHECK_FAILED_MESSAGE = "We couldn't check this video. You can still analyse it."
 PROGRESS_STEP = 0.01
 """Smallest change in progress worth telling the app about."""
 BELOW_NORMAL_PRIORITY = 0x00004000
@@ -314,6 +316,26 @@ def models_main(args: list[str]) -> int:
     return FINISHED
 
 
+def check_video(args: list[str], send: Send) -> int:
+    """Only advice, so any problem is a plain "failed" and the app carries on without it."""
+    try:
+        source, start, *rest = args
+        length = float(rest[0]) if rest else None
+        # Finding the joints would otherwise start a large download that nobody asked for.
+        if not models.status(models.checkpoints_dir())["standard_ready"]:
+            send({"event": "failed", "message": CHECK_FAILED_MESSAGE})
+            return FAILED
+        lower_priority()
+        from rowvision.pose import RtmBackend
+
+        send(check.check(Path(source), float(start), length, RtmBackend()))
+    except Exception:  # noqa: BLE001 - the app needs a message, not a traceback
+        log.exception("could not check the video")
+        send({"event": "failed", "message": CHECK_FAILED_MESSAGE})
+        return FAILED
+    return FINISHED
+
+
 def main(argv: list[str] | None = None) -> int:
     arguments_given = sys.argv[1:] if argv is None else argv
     if arguments_given[:1] == ["--models"]:
@@ -325,6 +347,9 @@ def main(argv: list[str] | None = None) -> int:
     if arguments_given[:1] == ["--remeasure"] and len(arguments_given) == 2:
         logging.basicConfig(level=logging.INFO, stream=sys.stderr)
         return measure_again(Path(arguments_given[1]), send_line)
+    if arguments_given[:1] == ["--check"]:
+        logging.basicConfig(level=logging.INFO, stream=sys.stderr)
+        return check_video(arguments_given[1:], send_line)
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("job", type=Path, help="Path of the job file")
     arguments = parser.parse_args(argv)
