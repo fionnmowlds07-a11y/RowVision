@@ -118,7 +118,7 @@ def _evidence(rower: RowerResult) -> dict[str, Any] | None:
     }
 
 
-def _series(values: FloatArray) -> list[float | None]:
+def series(values: FloatArray) -> list[float | None]:
     return [round(float(value), 1) if np.isfinite(value) else None for value in values]
 
 
@@ -149,9 +149,9 @@ def rower_json(
         "finishes": finishes,
         "poses": [_pose(p, s) for p, s in zip(rower.points, rower.scores, strict=True)],
         "angles": {
-            "trunk": _series(angles.trunk_lean),
-            "knee": _series(angles.knee),
-            "elbow": _series(angles.elbow),
+            "trunk": series(angles.trunk_lean),
+            "knee": series(angles.knee),
+            "elbow": series(angles.elbow),
         },
         "strokes": [_stroke(stroke) for stroke in rower.strokes],
         "timing": _timing(rower.timing),
@@ -244,8 +244,8 @@ def analysis_json(analysis: Analysis) -> dict[str, Any]:
         "fps": analysis.fps,
         "frames": analysis.frames,
         "view_deg": _finite(analysis.view_deg),
-        "views": None if views is None else _series(views),
-        "turns": None if turns is None else _series(turns),
+        "views": None if views is None else series(views),
+        "turns": None if turns is None else series(turns),
         "film_closer": FILM_CLOSER if FILM_CLOSER in analysis.warnings else None,
         "warnings": [warning for warning in analysis.warnings if warning != FILM_CLOSER],
         "shots": [

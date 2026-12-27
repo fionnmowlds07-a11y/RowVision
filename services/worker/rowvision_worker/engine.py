@@ -167,6 +167,7 @@ class RealEngine:
             watched(MEASURING[request.scope]), video.frames, video.fps, request, backend, scouting,
             self._joints,
             LEG_SCORE_FLOORS.get(self._model),
+            (video.width, video.height),
         )
         if analysis.needs_boat_choice or (scouting.boats and not analysis.rowers and _unseen(analysis)):
             return pause_for(scouting, video)

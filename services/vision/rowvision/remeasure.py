@@ -15,14 +15,22 @@ import numpy as np
 from numpy.typing import NDArray
 
 from rowvision import skeleton as sk
-from rowvision.pipeline import LEG_SCORE_FLOORS, RowerResult, measure_rower
+from rowvision.framing import without_cut_off
+from rowvision.pipeline import (
+    LEG_SCORE_FLOORS,
+    MAX_FRAME_CORRECTION_DEG,
+    VIEW_WINDOW_SECONDS,
+    RowerResult,
+    measure_rower,
+)
 from rowvision.reliability import Band, Rating
-from rowvision.report import crew_summary, own_rower, rower_json
+from rowvision.report import crew_summary, own_rower, rower_json, series
 from rowvision.shots import ShotKind
 from rowvision.sides import as_one_side
 from rowvision.skeleton import FloatArray
 from rowvision.strokes import StrokeTimeline
 from rowvision.timing import FollowTiming, seat_side
+from rowvision.view import seat_gaps, without_false_turns
 
 
 class NoSkeleton(ValueError):
@@ -114,11 +122,18 @@ def _remeasure_one(
     poses: list[Any],
     views: FloatArray,
     turns: FloatArray | None,
+    size: tuple[int, int] | None,
 ) -> RowerResult:
     count = int(summary["frames"])
     fps = float(summary["fps"])
     points, scores = saved_points(poses, count)
     evidence = saved.get("evidence")
+    coverage = float(evidence["coverage"]) if evidence else 1.0
+    if size is not None:
+        # Coverage was counted with the cut-off frames in, so it falls by the share now left out.
+        posed = int(np.isfinite(points[:, sk.LEFT_SHOULDER, 0]).sum())
+        points, scores = without_cut_off(points, scores, size)
+        coverage *= int(np.isfinite(points[:, sk.LEFT_SHOULDER, 0]).sum()) / max(posed, 1)
     flipped = saved_other_side(summary.get("other_side"), count)
     result = measure_rower(
         saved.get("seat"),
@@ -130,7 +145,7 @@ def _remeasure_one(
         fps,
         saved_timeline(saved, fps),
         trunk_px=float(evidence["trunk_px"]) if evidence else 1.0,
-        coverage=float(evidence["coverage"]) if evidence else 1.0,
+        coverage=coverage,
         agreement=evidence.get("agreement") if evidence else None,
         misplaced=float(evidence.get("misplaced") or 0.0) if evidence else 0.0,
         side=saved.get("side"),
@@ -152,15 +167,17 @@ def _remeasure_one(
     return replace(result, rating=_saved_rating(saved["rating"]), evidence=None)
 
 
-def remeasure_rower(summary: dict[str, Any], frames: dict[str, Any]) -> RowerResult:
-    """Measure the saved rower with the current code."""
+def remeasure_rower(
+    summary: dict[str, Any], frames: dict[str, Any], size: tuple[int, int] | None = None
+) -> RowerResult:
+    """Measure the saved rower with the current code. `size` is the picture's width and height."""
     saved = summary.get("rower")
     poses = frames.get("poses")
     if saved is None or not poses:
         raise NoSkeleton("this result has no saved joints to measure from")
     count = int(summary["frames"])
     views = saved_views(frames.get("views"), summary.get("view_deg"), count)
-    return _remeasure_one(summary, saved, poses, views, saved_turns(frames.get("turns"), count))
+    return _remeasure_one(summary, saved, poses, views, saved_turns(frames.get("turns"), count), size)
 
 
 def with_sides(
@@ -188,7 +205,9 @@ def with_sides(
     }
 
 
-def remeasure(summary: dict[str, Any], frames: dict[str, Any]) -> dict[str, Any]:
+def remeasure(
+    summary: dict[str, Any], frames: dict[str, Any], size: tuple[int, int] | None = None
+) -> dict[str, Any]:
     """Return a full report for a saved result, measured with the current code.
 
     A whole-crew result has every seat measured again, from the joints saved for each seat.
@@ -201,15 +220,24 @@ def remeasure(summary: dict[str, Any], frames: dict[str, Any]) -> dict[str, Any]
     report = {**kept, "views": frames.get("views"), "turns": frames.get("turns")}
     crew = summary.get("crew")
     if not crew:
-        rower = remeasure_rower(summary, frames)
+        rower = remeasure_rower(summary, frames, size)
         return {**report, "rower": rower_json(rower, count, facing, views)}
     saved_crew = frames.get("crew") or {}
+    seats = {
+        int(saved["seat"]): saved_points(saved_crew[str(saved["seat"])]["poses"], count)[0]
+        for saved in crew
+        if saved["seat"] is not None and (saved_crew.get(str(saved["seat"])) or {}).get("poses")
+    }
+    if frames.get("views"):
+        gaps = seat_gaps(seats, round(VIEW_WINDOW_SECONDS * float(summary["fps"])))
+        views = without_false_turns(views, gaps, MAX_FRAME_CORRECTION_DEG)
+        report["views"] = series(views)
     again = []
     for saved in crew:
         poses = (saved_crew.get(str(saved["seat"])) or {}).get("poses")
         if not poses:
             raise NoSkeleton("this result has no saved joints to measure from")
-        one = _remeasure_one(summary, saved, poses, views, turns)
+        one = _remeasure_one(summary, saved, poses, views, turns, size)
         again.append(rower_json(one, count, facing, views, turns))
     own = (summary.get("rower") or {}).get("seat")
     saved_summary = summary.get("crew_summary") or {}

@@ -90,7 +90,7 @@ flowchart LR
 
 **Tracking, boats and seats.** People are followed across frames with duplicate suppression and gap filling (`tracking.py`), grouped into boats when several are in view (`boats.py`), and ordered into seats using the crew's facing direction (`seats.py`). The athlete's tap, or their seat number, then picks who to measure.
 
-**Camera angle.** The engine estimates how far the camera is from side-on, from the rower's own proportions, over short windows (`view.py`). Up to 45° off side-on, angles are corrected for the foreshortening (`geometry.py`). Past 60° the footage is not used. If the launch crosses to the other side of the boat, the crew appears to turn round; `sides.py` finds the crossing so seat order and directions stay right.
+**Camera angle.** The engine estimates how far the camera is from side-on, from the rower's own proportions, over short windows (`view.py`). Up to 45° off side-on, angles are corrected for the foreshortening (`geometry.py`). With a crew in view, a change of angle also has to show in the gap between seats, which closes up when the camera turns and not when it zooms. Past 60° the footage is not used. If the launch crosses to the other side of the boat, the crew appears to turn round; `sides.py` finds the crossing so seat order and directions stay right.
 
 **Strokes.** The facing direction and a "reach" signal from the hands and shoulders split the clip into strokes and mark each catch and finish (`strokes.py`).
 

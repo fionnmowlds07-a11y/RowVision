@@ -17,6 +17,8 @@ LEFT_HIP, RIGHT_HIP = 11, 12
 LEFT_KNEE, RIGHT_KNEE = 13, 14
 LEFT_ANKLE, RIGHT_ANKLE = 15, 16
 JOINT_COUNT = 17
+FIRST_BODY = LEFT_SHOULDER
+"""The face joints come first. No angle is read from them."""
 
 
 def midpoint(points: FloatArray, left: int, right: int) -> FloatArray:
