@@ -4,6 +4,7 @@ import { PartChart, PartKey } from "./handover-charts";
 import { longDate } from "./format";
 import { biggestGap, lanes, PAIR_COLOURS, partSentence, PARTS, seatKey, clipRowers, type Lane, type Pick } from "./rower-stats";
 import { secs, shortName, type StatsRower } from "./stats-report";
+import { SideBySide, type SideRower } from "./side-by-side";
 import { clipRowerList, drawn, useClipStats } from "./use-clip-stats";
 import { BOAT_SEATS } from "@/lib/setup";
 import styles from "./crew-stats.module.css";
@@ -104,10 +105,17 @@ export function RowersPage({ first, second }: { first: Pick; second: Pick | null
       {statsA.problem || statsB.problem ? <p role="alert" className="error">{statsA.problem ?? statsB.problem}</p> : null}
       {!other ? <p className="soft">There is no other rower to compare with yet.</p> : !statsA.ready || !statsB.ready ? <p aria-busy="true" className="soft">Reading the measurements…</p> : !named ? (
         <p className="soft">One of these rowers isn&apos;t in its clip any more.</p>
-      ) : <Comparison pair={named} />}
+      ) : (
+        <>
+          <SideBySide pair={[playing(clipA, named[0]), playing(clipB!, named[1])]} />
+          <Comparison pair={named} />
+        </>
+      )}
     </>
   );
 }
+
+const playing = (clip: ClipDetail, item: StatsRower): SideRower => ({ clip, rower: item.rower, name: item.name, detail: longDate(filmed(clip)) });
 
 function Comparison({ pair }: { pair: [StatsRower, StatsRower] }) {
   const [first, second] = pair;
